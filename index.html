@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Wartungsprotokolle</title>
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#1f262b"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-192.png">
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#e4e9ec;color:#1f262b;font:16px/1.5 system-ui,sans-serif}
+form{box-sizing:border-box;width:min(400px,92vw);background:#fff;border-top:3px solid #1f262b;padding:26px 24px}h1{font-size:24px;margin:0 0 18px}label{display:block;font-weight:600;font-size:14px}
+input[type=password],input[type=text]{box-sizing:border-box;width:100%;min-height:48px;margin-top:6px;padding:0 12px;font:inherit;border:1px solid #8d999f;border-radius:4px}
+.h{display:flex;gap:10px;align-items:center;min-height:44px;font-weight:400;margin:8px 0}.h input{width:22px;height:22px;margin:0}
+button{width:100%;min-height:48px;border:0;border-radius:4px;background:#1f262b;color:#fff;font:600 16px system-ui,sans-serif;cursor:pointer}button:disabled{opacity:.6}
+:focus-visible{outline:3px solid #f5c542;outline-offset:2px}#m{margin:14px 0 0;min-height:24px}#m.f{color:#b00018;font-weight:600}</style></head>
+<body><form id="f"><h1>Wartungsprotokolle</h1><label>Passwort<input type="password" id="p" autocomplete="current-password" autocapitalize="off" spellcheck="false" required></label>
+<label class="h"><input type="checkbox" id="z">Passwort anzeigen</label><label class="h"><input type="checkbox" id="b">Auf diesem Gerät angemeldet bleiben</label>
+<button id="k">Öffnen</button><p id="m" role="status"></p></form>
+<script>(()=>{
+const DATEI='app-bade02f75dbc.enc',RUNDEN=1000000,$=i=>document.getElementById(i);let daten=null;
+const sag=(t,f)=>{$('m').textContent=t;$('m').className=f?'f':''};
+/* gemerkter Schlüssel: nicht auslesbar in IndexedDB, nie das Passwort selbst */
+const db=(m,f)=>new Promise((ok,no)=>{const r=indexedDB.open('wartung-zugang',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=()=>no(t.error)}});
+const lade=()=>daten||=(async()=>{const r=await fetch(DATEI);if(!r.ok)throw Error('laden');return new Uint8Array(await r.arrayBuffer())})().catch(e=>{daten=null;throw Error('laden')});
+async function schluessel(pw,d){const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(pw.normalize('NFC')),'PBKDF2',false,['deriveKey']);return crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:d.slice(0,16),iterations:RUNDEN},k,{name:'AES-GCM',length:256},false,['decrypt'])}
+async function oeffne(k,d){const z=await crypto.subtle.decrypt({name:'AES-GCM',iv:d.slice(16,28)},k,d.subarray(28));
+ return new Response(new Blob([z]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+const zeig=h=>{document.open();document.write(h);document.close()};
+$('z').onchange=e=>$('p').type=e.target.checked?'text':'password';
+$('f').onsubmit=async e=>{e.preventDefault();$('k').disabled=true;sag('Wird geöffnet …');
+ try{const d=await lade(),k=await schluessel($('p').value,d);let h;try{h=await oeffne(k,d)}catch(x){if(x.name==='OperationError')throw Error('falsch');throw x}
+  if($('b').checked)await db('readwrite',s=>s.put(k,'k')).catch(()=>{});zeig(h)}
+ catch(x){sag(x.message==='falsch'?'Das Passwort stimmt nicht.':x.message==='laden'?'Die App konnte nicht geladen werden. Bitte Internetverbindung prüfen.':'Dieser Browser ist zu alt. Bitte aktualisieren (iPhone/iPad ab iOS 16.4).',true);$('k').disabled=false;$('p').select()}};
+if(!window.crypto?.subtle||!window.DecompressionStream)sag('Dieser Browser ist zu alt. Bitte aktualisieren (iPhone/iPad ab iOS 16.4).',true);
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+(async()=>{const k=await db('readonly',s=>s.get('k')).catch(()=>null);if(!k){lade().catch(()=>{});return $('p').focus()}
+ $('k').disabled=true;sag('Wird geöffnet …');try{zeig(await oeffne(k,await lade()))}
+ catch(x){if(x.name==='OperationError'){await db('readwrite',s=>s.delete('k')).catch(()=>{});sag('Das Passwort wurde geändert. Bitte neu eingeben.',true)}else sag('Die App konnte nicht geladen werden. Bitte Internetverbindung prüfen.',true);$('k').disabled=false}})();
+})()</script></body></html>
