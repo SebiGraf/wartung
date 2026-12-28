@@ -11,7 +11,7 @@ button{width:100%;min-height:48px;border:0;border-radius:4px;background:#1f262b;
 <label class="h"><input type="checkbox" id="z">Passwort anzeigen</label><label class="h"><input type="checkbox" id="b">Auf diesem Gerät angemeldet bleiben</label>
 <button id="k">Öffnen</button><p id="m" role="status"></p></form>
 <script>(()=>{
-const DATEI='app-da50ad78e8f4.enc',RUNDEN=1000000,$=i=>document.getElementById(i);let daten=null;
+const DATEI='app-4a697fd93af8.enc',RUNDEN=1000000,$=i=>document.getElementById(i);let daten=null;
 const sag=(t,f)=>{$('m').textContent=t;$('m').className=f?'f':''};
 /* gemerkter Schlüssel: nicht auslesbar in IndexedDB, nie das Passwort selbst */
 const db=(m,f)=>new Promise((ok,no)=>{const r=indexedDB.open('wartung-zugang',1);r.onupgradeneeded=()=>r.result.createObjectStore('k');r.onerror=()=>no(r.error);r.onsuccess=()=>{const t=r.result.transaction('k',m),q=f(t.objectStore('k'));t.oncomplete=()=>{r.result.close();ok(q.result)};t.onerror=()=>no(t.error)}});
